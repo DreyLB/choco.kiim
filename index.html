@@ -91,6 +91,11 @@
         <h3 class="modal__titulo" id="modal-titulo"></h3>
         <p class="modal__preco" id="modal-preco"></p>
 
+        <fieldset class="opcoes" id="grupo-pacote" hidden>
+          <legend>Caixa <span class="obrigatorio">obrigatório</span></legend>
+          <div class="chips" id="opcoes-pacote"></div>
+        </fieldset>
+
         <fieldset class="opcoes">
           <legend>Chocolate <span class="obrigatorio">obrigatório</span></legend>
           <div class="chips" id="opcoes-chocolate"></div>
@@ -104,6 +109,7 @@
         <p class="erro" id="modal-erro" hidden></p>
 
         <div class="modal__acoes">
+          <span class="qtd__rotulo" id="qtd-rotulo">Quantidade</span>
           <div class="qtd" aria-label="Quantidade">
             <button type="button" class="qtd__btn" id="qtd-menos" aria-label="Diminuir">−</button>
             <output id="qtd-valor">1</output>

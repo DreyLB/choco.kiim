@@ -21,6 +21,19 @@
   const chocolatesDe = (p) => p.chocolates || CFG.chocolates;
   const saboresDe = (p) => p.sabores || CFG.sabores;
 
+  /** Pacotes do produto normalizados para [{ qtd, preco }] — ou null se vende por unidade. */
+  const pacotesDe = (p) => (p.pacotes && p.pacotes.length)
+    ? p.pacotes.map((pk) => (typeof pk === 'number'
+      ? { qtd: pk, preco: pk * p.preco }
+      : { qtd: pk.qtd, preco: pk.preco ?? pk.qtd * p.preco }))
+    : null;
+  const pacoteDe = (p, qtd) => (pacotesDe(p) || []).find((pk) => pk.qtd === qtd) || null;
+  const precoExibido = (p) => {
+    const pk = pacotesDe(p);
+    return pk ? `a partir de ${formatar(Math.min(...pk.map((x) => x.preco)))}` : formatar(p.preco);
+  };
+  const nomeComPacote = (p, pacote) => (pacote ? `${p.nome} (caixa com ${pacote})` : p.nome);
+
   /** Cria elemento com atributos/filhos — evita innerHTML com dados do config. */
   function el(tag, attrs = {}, ...filhos) {
     const n = document.createElement(tag);
@@ -138,7 +151,9 @@
           el('strong', { class: 'produto__nome' }, p.nome),
           el('span', { class: 'produto__desc' }, p.descricao || ''),
           el('span', { class: 'produto__rodape' },
-            el('span', { class: 'produto__preco' }, formatar(p.preco)),
+            el('span', { class: 'produto__preco' },
+              pacotesDe(p) && el('small', {}, 'a partir de '),
+              pacotesDe(p) ? formatar(Math.min(...pacotesDe(p).map((x) => x.preco))) : formatar(p.preco)),
             el('span', { class: 'produto__acao' }, 'Escolher'),
           ),
         ),
@@ -192,8 +207,17 @@
     $('#qtd-valor').textContent = '1';
     $('#modal-erro').hidden = true;
     $('#modal-titulo').textContent = p.nome;
-    $('#modal-preco').textContent = formatar(p.preco);
+    $('#modal-preco').textContent = precoExibido(p);
     $('#modal-midia').replaceChildren(imagem(p.foto, p.nome, placeholderProduto));
+    const pacotes = pacotesDe(p);
+    $('#grupo-pacote').hidden = !pacotes;
+    $('#qtd-rotulo').textContent = pacotes ? 'Quantas caixas?' : 'Quantidade';
+    $('#opcoes-pacote').replaceChildren(...(pacotes || []).map((pk) =>
+      el('label', { class: 'chip' },
+        el('input', { type: 'radio', name: 'pacote', value: String(pk.qtd) }),
+        el('span', {}, `${pk.qtd} unidades`, el('small', {}, formatar(pk.preco))),
+      ),
+    ));
     grupoChips($('#opcoes-chocolate'), 'chocolate', chocolatesDe(p));
     grupoChips($('#opcoes-sabor'), 'sabor', saboresDe(p));
     modal.showModal();
@@ -213,29 +237,45 @@
     $('#qtd-menos').addEventListener('click', () => mudarQtd(-1));
     $('#qtd-mais').addEventListener('click', () => mudarQtd(1));
 
-    form.addEventListener('change', () => { $('#modal-erro').hidden = true; });
+    form.addEventListener('change', (e) => {
+      $('#modal-erro').hidden = true;
+      // Ao escolher a caixa, mostra o preço dela.
+      if (e.target.name === 'pacote') {
+        $('#modal-preco').textContent = formatar(pacoteDe(produtoAberto, Number(e.target.value)).preco);
+      }
+    });
 
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const marcado = (nome) => form.querySelector(`input[name="${nome}"]:checked`)?.value || '';
       const chocolate = marcado('chocolate');
       const sabor = marcado('sabor');
-      const faltando = [!chocolate && 'o chocolate', !sabor && 'o recheio'].filter(Boolean);
+      const temPacote = !!pacotesDe(produtoAberto);
+      const pacote = temPacote ? Number(marcado('pacote')) || null : null;
+      const faltando = [
+        temPacote && !pacote && 'a caixa',
+        !chocolate && 'o chocolate',
+        !sabor && 'o recheio',
+      ].filter(Boolean);
       if (faltando.length) {
         const erro = $('#modal-erro');
-        erro.textContent = `Escolha ${faltando.join(' e ')} para continuar.`;
+        const lista = faltando.length > 1
+          ? `${faltando.slice(0, -1).join(', ')} e ${faltando.at(-1)}`
+          : faltando[0];
+        erro.textContent = `Escolha ${lista} para continuar.`;
         erro.hidden = false;
         return;
       }
-      carrinho.adicionar(produtoAberto.id, chocolate, sabor, qtdModal);
+      carrinho.adicionar(produtoAberto.id, chocolate, sabor, qtdModal, pacote);
       fechar();
-      avisar(`${qtdModal}× ${produtoAberto.nome} adicionado ao carrinho`);
+      avisar(`${qtdModal}× ${nomeComPacote(produtoAberto, pacote)} adicionado ao carrinho`);
     });
   }
 
   /* ------------------------------------------------------------------
    * Carrinho (persistido no localStorage)
-   * Cada item: { id, chocolate, sabor, qtd }. O preço é sempre lido do
+   * Cada item: { id, chocolate, sabor, qtd, pacote? }. `qtd` é o número de
+   * unidades — ou de caixas, quando há `pacote`. O preço é sempre lido do
    * config, então alterar um preço reflete no carrinho já salvo.
    * ------------------------------------------------------------------ */
   const carrinho = {
@@ -244,18 +284,24 @@
     carregar() {
       try {
         const salvo = JSON.parse(localStorage.getItem(CHAVE_CARRINHO) || '[]');
-        // Descarta itens de produtos que saíram do catálogo.
-        this.itens = Array.isArray(salvo) ? salvo.filter((i) => produtoPorId.has(i.id) && i.qtd > 0) : [];
+        // Descarta itens de produtos que saíram do catálogo ou cuja caixa mudou.
+        const valido = (i) => {
+          const p = produtoPorId.get(i?.id);
+          if (!p || !(i.qtd > 0)) return false;
+          return pacotesDe(p) ? !!pacoteDe(p, i.pacote) : !i.pacote;
+        };
+        this.itens = Array.isArray(salvo) ? salvo.filter(valido) : [];
       } catch (e) { this.itens = []; }
     },
     salvar() {
       try { localStorage.setItem(CHAVE_CARRINHO, JSON.stringify(this.itens)); } catch (e) { /* sem storage */ }
       renderizarCarrinho();
     },
-    adicionar(id, chocolate, sabor, qtd) {
-      const existente = this.itens.find((i) => i.id === id && i.chocolate === chocolate && i.sabor === sabor);
+    adicionar(id, chocolate, sabor, qtd, pacote = null) {
+      const existente = this.itens.find((i) =>
+        i.id === id && i.chocolate === chocolate && i.sabor === sabor && (i.pacote || null) === pacote);
       if (existente) existente.qtd = Math.min(99, existente.qtd + qtd);
-      else this.itens.push({ id, chocolate, sabor, qtd });
+      else this.itens.push(pacote ? { id, chocolate, sabor, qtd, pacote } : { id, chocolate, sabor, qtd });
       this.salvar();
     },
     alterar(indice, delta) {
@@ -266,9 +312,12 @@
     },
     remover(indice) { this.itens.splice(indice, 1); this.salvar(); },
     limpar() { this.itens = []; this.salvar(); },
-    precoUnit: (item) => produtoPorId.get(item.id).preco,
+    precoUnit: (item) => {
+      const p = produtoPorId.get(item.id);
+      return item.pacote ? pacoteDe(p, item.pacote).preco : p.preco;
+    },
     total() { return this.itens.reduce((s, i) => s + this.precoUnit(i) * i.qtd, 0); },
-    quantidade() { return this.itens.reduce((s, i) => s + i.qtd, 0); },
+    quantidade() { return this.itens.reduce((s, i) => s + i.qtd, 0); }, // itens/caixas no contador
   };
 
   function renderizarCarrinho() {
@@ -280,9 +329,9 @@
       const unit = carrinho.precoUnit(item);
       return el('li', { class: 'item' },
         el('div', {},
-          el('p', { class: 'item__nome' }, p.nome),
+          el('p', { class: 'item__nome' }, nomeComPacote(p, item.pacote)),
           el('p', { class: 'item__opcoes' }, `${item.chocolate} · ${item.sabor}`),
-          el('span', { class: 'item__unit' }, `${formatar(unit)} cada`),
+          el('span', { class: 'item__unit' }, `${formatar(unit)} ${item.pacote ? 'por caixa' : 'cada'}`),
         ),
         el('span', { class: 'item__subtotal' }, formatar(unit * item.qtd)),
         el('div', { class: 'item__controles' },
@@ -313,8 +362,8 @@
     const linhas = carrinho.itens.map((item) => {
       const p = produtoPorId.get(item.id);
       const unit = carrinho.precoUnit(item);
-      return `• ${item.qtd}x ${p.nome} — ${item.chocolate}, recheio ${item.sabor}\n` +
-             `   ${formatar(unit)} cada = ${formatar(unit * item.qtd)}`;
+      return `• ${item.qtd}x ${nomeComPacote(p, item.pacote)} — ${item.chocolate}, recheio ${item.sabor}\n` +
+             `   ${formatar(unit)} ${item.pacote ? 'por caixa' : 'cada'} = ${formatar(unit * item.qtd)}`;
     });
     return [
       'Olá! Gostaria de fazer um pedido.',

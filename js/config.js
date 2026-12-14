@@ -10,7 +10,7 @@ window.CONFIG = {
    loja: {
       nome: "Choco.Kiim",
       slogan: "Barras de chocolate recheadas, feitas à mão",
-      whatsapp: "+5521994607179", // <-- coloque aqui o número profissional
+      whatsapp: "+55 21 99251-5294", // <-- coloque aqui o número profissional
       logo: "assets/img/logo/logo.png",
       locale: "pt-BR",
       moeda: "BRL",
@@ -20,16 +20,19 @@ window.CONFIG = {
       intervaloMs: 2500,
       imagens: [
          {
-            src: "assets/img/carrossel/01.jpg",
+            src: "assets/img/carrossel/Festive Christmas Chocolate Bar Display_Original.jpg",
             alt: "Barra de chocolate recheada",
          },
          {
-            src: "assets/img/carrossel/02.jpg",
+            src: "assets/img/carrossel/Barras de Chocolate Branco Natalinas_Original.jpg",
             alt: "Barra cortada mostrando o recheio",
          },
-         { src: "assets/img/carrossel/03.jpg", alt: "Trufas sortidas" },
          {
-            src: "assets/img/carrossel/04.jpg",
+            src: "assets/img/carrossel/Festive Choco Kiim White Chocolates_Original.jpg",
+            alt: "Trufas sortidas",
+         },
+         {
+            src: "assets/img/carrossel/Festive Chocolate Christmas Tree_Original.jpg",
             alt: "Árvore de Natal de chocolate",
          },
       ],
@@ -42,13 +45,18 @@ window.CONFIG = {
    // Catálogo. `id` precisa ser único (é usado no carrinho salvo).
    // Opcional por produto: `chocolates: [...]` e/ou `sabores: [...]`
    // para restringir as opções daquele item específico.
+   //
+   // Opcional: `pacotes` — vende só em quantidades fixas (ex.: caixas).
+   //   pacotes: [2, 4]                 -> preço = quantidade × preco
+   //   pacotes: [{ qtd: 4, preco: 15 }] -> preço fechado para a caixa
+   // O cliente escolhe a caixa (obrigatório) e pode pedir várias caixas.
    produtos: [
       {
          id: "barra-pequena",
          nome: "Barra Pequena",
          descricao:
             "Barrinha recheada, perfeita para presentear ou matar a vontade.",
-         preco: 12.0,
+         preco: 10.0,
          foto: "assets/img/produtos/barra-pequena.jpg",
       },
       {
@@ -62,21 +70,23 @@ window.CONFIG = {
          id: "barra-arvore-natal",
          nome: "Barra Árvore de Natal",
          descricao: "Barra recheada em formato de árvore de Natal.",
-         preco: 30.0,
+         preco: 16.0,
          foto: "assets/img/produtos/barra-arvore-natal.jpg",
       },
       {
          id: "trufa-redonda",
          nome: "Trufa Redonda",
          descricao: "Trufa clássica, casquinha fina e recheio cremoso.",
-         preco: 5.0,
+         preco: 4.0, // preço por unidade
+         pacotes: [2, 4],
          foto: "assets/img/produtos/trufa-redonda.jpg",
       },
       {
          id: "trufa-quadrada",
          nome: "Trufa Quadrada",
          descricao: "Trufa em formato quadrado, recheio na medida certa.",
-         preco: 5.5,
+         preco: 4.0, // preço por unidade
+         pacotes: [2, 4],
          foto: "assets/img/produtos/trufa-quadrada.jpg",
       },
    ],

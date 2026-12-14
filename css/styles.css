@@ -208,7 +208,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .produto__nome { font-size: 1.05rem; }
 .produto__desc { font-size: .88rem; color: var(--texto-suave); flex: 1; }
 .produto__rodape { display: flex; align-items: center; justify-content: space-between; margin-top: .5rem; }
-.produto__preco { font-weight: 700; font-size: 1.1rem; color: var(--destaque); }
+.produto__preco { font-weight: 700; font-size: 1.1rem; color: var(--destaque); line-height: 1.2; }
+.produto__preco small { display: block; font-size: .72rem; font-weight: 500; color: var(--texto-suave); }
 .produto__acao {
   font-size: .85rem; font-weight: 600;
   background: var(--primaria); color: var(--primaria-texto);
@@ -311,6 +312,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 :root[data-tema="escuro"] .erro { color: #ff9b8a; }
 .modal__acoes { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-top: auto; }
 .modal__acoes .btn { flex: 1; }
+.qtd__rotulo { flex-basis: 100%; font-weight: 600; margin-bottom: -.4rem; }
+.chip small { opacity: .75; margin-left: .3rem; }
 
 /* ---------- Aviso (toast) ---------- */
 .aviso {
