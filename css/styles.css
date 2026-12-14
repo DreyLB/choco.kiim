@@ -214,6 +214,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
   font-size: .85rem; font-weight: 600;
   background: var(--primaria); color: var(--primaria-texto);
   padding: .35rem .8rem; border-radius: 99px;
+  white-space: nowrap;
+}
+
+/* Card estreito (ex.: 2 por linha no celular): preço em cima, botão largo embaixo. */
+.produto { container-type: inline-size; }
+@container (max-width: 230px) {
+  .produto__info { padding: .85rem; }
+  .produto__rodape { flex-direction: column; align-items: stretch; gap: .6rem; }
+  .produto__acao { text-align: center; padding: .6rem .8rem; font-size: .9rem; }
 }
 
 .vazio { color: var(--texto-suave); text-align: center; padding: 1.5rem .5rem; margin: 0; }
@@ -351,7 +360,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .btn-tema__texto { display: none; }
   .modal__conteudo { grid-template-columns: 1fr; }
   .modal__midia { aspect-ratio: 16 / 9; min-height: 0; }
-  .grade-produtos { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .85rem; }
+  /* Sempre 2 colunas no celular; o card se ajusta sozinho (container query). */
+  .grade-produtos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+  .produto__nome { font-size: .98rem; }
+  .produto__desc { font-size: .82rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
