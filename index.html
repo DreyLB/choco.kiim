@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Choco.Kiim — Barras de chocolate recheadas</title>
+  <meta name="description" content="Barras de chocolate recheadas e trufas. Monte seu pedido e finalize pelo WhatsApp.">
+  <link rel="icon" href="assets/img/logo/logo.png">
+  <script>
+    // Aplica o tema antes de pintar a página (evita "piscar" no modo errado).
+    (function () {
+      try {
+        var t = localStorage.getItem('chocokiim:tema');
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro';
+        document.documentElement.dataset.tema = t;
+      } catch (e) { document.documentElement.dataset.tema = 'claro'; }
+    })();
+  </script>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="#inicio" aria-label="Página inicial">
+      <img class="marca__logo" id="logo" alt="">
+      <span class="marca__nome" id="nome-loja"></span>
+    </a>
+    <div class="topo__acoes">
+      <button class="btn-tema" id="btn-tema" type="button" aria-label="Alternar modo claro/escuro">
+        <span class="btn-tema__trilho"><span class="btn-tema__bola"></span></span>
+        <span class="btn-tema__texto" id="btn-tema-texto">Escuro</span>
+      </button>
+      <button class="btn-carrinho-flutuante" id="btn-abrir-carrinho" type="button" aria-label="Abrir carrinho">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h-2l-1 2v1h2l3.6 7.6-1.4 2.4c-.5.9.2 2 1.2 2H19v-2H9.4l1.1-2h6.6c.8 0 1.4-.4 1.8-1l3.2-5.9A1 1 0 0 0 21.2 7H7.2L6.3 5 7 4zm2 15.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0zm7 0a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0z"/></svg>
+        <span class="contador" id="contador-carrinho">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <!-- CARROSSEL — imagens definidas em js/config.js -->
+    <section class="carrossel" id="carrossel" aria-roledescription="carrossel" aria-label="Destaques">
+      <div class="carrossel__trilha" id="carrossel-trilha"></div>
+      <div class="carrossel__legenda">
+        <p class="carrossel__slogan" id="slogan"></p>
+        <span class="carrossel__cta">Ver catálogo ↓</span>
+      </div>
+      <div class="carrossel__pontos" id="carrossel-pontos"></div>
+    </section>
+
+    <!-- LOJA: filtro | catálogo | carrinho -->
+    <section class="loja" id="catalogo">
+      <aside class="filtro" aria-label="Filtro de pesquisa">
+        <h2 class="titulo-secao">Buscar</h2>
+        <label class="campo-busca">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a6 6 0 1 0 3.5 10.9l4.3 4.3 1.4-1.4-4.3-4.3A6 6 0 0 0 10 4zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/></svg>
+          <input type="search" id="busca" placeholder="Ex.: barra, trufa, natal…" autocomplete="off" aria-label="Pesquisar produtos">
+        </label>
+        <p class="filtro__info" id="busca-info"></p>
+      </aside>
+
+      <div class="catalogo">
+        <h2 class="titulo-secao">Catálogo</h2>
+        <div class="grade-produtos" id="grade-produtos"></div>
+        <p class="vazio" id="sem-resultados" hidden>Nenhum produto encontrado.</p>
+      </div>
+
+      <aside class="carrinho" id="carrinho" aria-label="Carrinho">
+        <div class="carrinho__cabecalho">
+          <h2 class="titulo-secao">Seu pedido</h2>
+          <button class="btn-fechar" id="btn-fechar-carrinho" type="button" aria-label="Fechar carrinho">×</button>
+        </div>
+        <ul class="carrinho__lista" id="carrinho-lista"></ul>
+        <p class="vazio" id="carrinho-vazio">Seu carrinho está vazio.<br>Escolha um doce no catálogo.</p>
+        <div class="carrinho__rodape">
+          <div class="carrinho__total"><span>Total</span><strong id="carrinho-total">R$ 0,00</strong></div>
+          <button class="btn btn--primario btn--largo" id="btn-comprar" type="button" disabled>Comprar pelo WhatsApp</button>
+          <button class="btn-link" id="btn-limpar" type="button" hidden>Esvaziar carrinho</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <div class="fundo-escuro" id="fundo-escuro" hidden></div>
+
+  <!-- MODAL DE OPÇÕES DO PRODUTO -->
+  <dialog class="modal" id="modal">
+    <form class="modal__conteudo" id="form-opcoes" novalidate>
+      <button class="btn-fechar modal__fechar" type="button" id="btn-fechar-modal" aria-label="Fechar">×</button>
+      <div class="modal__midia" id="modal-midia"></div>
+      <div class="modal__corpo">
+        <h3 class="modal__titulo" id="modal-titulo"></h3>
+        <p class="modal__preco" id="modal-preco"></p>
+
+        <fieldset class="opcoes">
+          <legend>Chocolate <span class="obrigatorio">obrigatório</span></legend>
+          <div class="chips" id="opcoes-chocolate"></div>
+        </fieldset>
+
+        <fieldset class="opcoes">
+          <legend>Recheio <span class="obrigatorio">obrigatório</span></legend>
+          <div class="chips" id="opcoes-sabor"></div>
+        </fieldset>
+
+        <p class="erro" id="modal-erro" hidden></p>
+
+        <div class="modal__acoes">
+          <div class="qtd" aria-label="Quantidade">
+            <button type="button" class="qtd__btn" id="qtd-menos" aria-label="Diminuir">−</button>
+            <output id="qtd-valor">1</output>
+            <button type="button" class="qtd__btn" id="qtd-mais" aria-label="Aumentar">+</button>
+          </div>
+          <button class="btn btn--primario" type="submit" id="btn-adicionar">Adicionar ao carrinho</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+  <footer class="rodape">
+    <p>© <span id="ano"></span> <span id="nome-rodape"></span> · Pedidos pelo WhatsApp</p>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
